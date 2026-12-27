@@ -12,13 +12,13 @@ def get_number(text):
     return float(numbers[-1])                   
 
 
-def evaluate(questions, batch_size=16):
+def evaluate(questions, batch_size=16,prompt = ""):
     correct = 0
     start = time.time()
     for i in range(0, len(questions), batch_size):
         end = min(i + batch_size, len(questions))
         batch = questions.select(range(i, end))
-        replies = ask_many(batch["question"])
+        replies = ask_many(batch["question"], prompt)
         for question, reply, answer in zip(batch["question"], replies, batch["answer"]):
             guess = get_number(reply)
             truth = get_number(answer)
@@ -34,7 +34,8 @@ def evaluate(questions, batch_size=16):
 
 
 if __name__ == "__main__":
+    PROMPT = "Solve the math problem step by step. Pay close attention to units, conversions, and totals. Keep your calculations brief and end with the final answer."
     data = load_dataset("openai/gsm8k", "main", split="train")
     dev = data.select(range(200))
-    score, seconds = evaluate(dev)
+    score, seconds = evaluate(dev, prompt=PROMPT)
     print(f"Score: {score:.1f}%  Time: {seconds:.0f}s")

@@ -1,5 +1,6 @@
 import torch
 from transformers import AutoTokenizer, AutoModelForCausalLM
+from typer import prompt
 
 # the low param model that will act as student
 NAME = "Qwen/Qwen3-0.6B"
@@ -11,10 +12,13 @@ model = AutoModelForCausalLM.from_pretrained(NAME, dtype=torch.bfloat16).to("cud
 
 tokenizer.padding_side = "left"      # put this right after loading the tokenizer
 
-def ask_many(questions):
+def ask_many(questions,prompt=""):
     texts = []
     for question in questions:
-        messages = [{"role": "user", "content": question}]
+        messages = []
+        if prompt:   
+            messages.append({"role": "system", "content": prompt})
+        messages.append({"role": "user", "content": question})
         text = tokenizer.apply_chat_template(messages, tokenize=False, add_generation_prompt=True, enable_thinking=False)
         texts.append(text)
     inputs = tokenizer(texts, return_tensors="pt", padding=True).to("cuda")
