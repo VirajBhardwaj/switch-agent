@@ -18,19 +18,23 @@ def evaluate(questions, batch_size=16):
     for i in range(0, len(questions), batch_size):
         end = min(i + batch_size, len(questions))
         batch = questions.select(range(i, end))
-        replies = ...                        # ask all of batch["question"] at once
-        for reply, answer in zip(replies, batch["answer"]):
+        replies = ask_many(batch["question"])
+        for question, reply, answer in zip(batch["question"], replies, batch["answer"]):
             guess = get_number(reply)
-            truth = ...                      # same idea as before
-            if ...:                          # when is it correct?
+            truth = get_number(answer)
+            if guess == truth:
                 correct += 1
+            else:
+                print(f"WRONG | Q: {question[:60]}... | guess: {guess} | truth: {truth}")
         print(f"{end} done, {correct} correct")
     score = 100 * correct / len(questions)
     seconds = time.time() - start
     return score, seconds
 
+
+
 if __name__ == "__main__":
     data = load_dataset("openai/gsm8k", "main", split="train")
-    dev = data.select(range(20))
+    dev = data.select(range(200))
     score, seconds = evaluate(dev)
     print(f"Score: {score:.1f}%  Time: {seconds:.0f}s")
