@@ -1,7 +1,7 @@
 import re
 import time
 from datasets import load_dataset
-from model import ask
+from model import ask_many, ask
 
 
 def get_number(text):
@@ -12,23 +12,22 @@ def get_number(text):
     return float(numbers[-1])                   
 
 
-def evaluate(questions):
+def evaluate(questions, batch_size=16):
     correct = 0
     start = time.time()
-    for q in questions:
-        reply = ask(q["question"])
-        guess = get_number(reply)
-        truth = get_number(q["answer"])
-        if guess == truth:
-            correct += 1
-        else:
-            print("WRONG | guess:", guess, "| truth:", truth)
-            print("...", reply[-200:])
-            print("-" * 40)
+    for i in range(0, len(questions), batch_size):
+        end = min(i + batch_size, len(questions))
+        batch = questions.select(range(i, end))
+        replies = ...                        # ask all of batch["question"] at once
+        for reply, answer in zip(replies, batch["answer"]):
+            guess = get_number(reply)
+            truth = ...                      # same idea as before
+            if ...:                          # when is it correct?
+                correct += 1
+        print(f"{end} done, {correct} correct")
     score = 100 * correct / len(questions)
     seconds = time.time() - start
     return score, seconds
-
 
 if __name__ == "__main__":
     data = load_dataset("openai/gsm8k", "main", split="train")
