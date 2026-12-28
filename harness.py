@@ -1,7 +1,9 @@
 from google import genai
 from datasets import load_dataset
 from model import ask_many
-from evaluate import get_number
+from evaluate import evaluate, get_number
+import time 
+
 
 MODEL = "gemini-3.8-flash"
 client = genai.Client()       # finds GEMINI_API_KEY by itself
@@ -34,6 +36,25 @@ def write_prompt(history, mistakes):
         return None
 
 
+def harness_update(prompt, score, history, practice, dev):
+    start = time.time()
+    mistakes = collect_mistakes(practice, prompt)
+    new_prompt = write_prompt(history, mistakes)
+    if new_prompt is None:                 # Gemini failed, so nothing changes
+        return prompt, score, history, time.time() - start
+
+    new_score, test_seconds = evaluate(dev, prompt=new_prompt)
+    new_score, test_seconds = evaluate(dev, prompt=new_prompt)
+    history += f"\n{new_score:.1f}% in {test_seconds:.0f}s: {new_prompt}"
+    seconds = time.time() - start
+
+    if new_score > score:                                # when do we KEEP the new prompt?
+        return new_prompt, new_score, history, seconds
+    return prompt, score, history, seconds      # undo: what do we go back to?
+
+
+
+
 if __name__ == "__main__":
     history = (
         "66.0%: (no prompt)\n"
@@ -42,7 +63,7 @@ if __name__ == "__main__":
         "12.0%: Underline what the question asks before you start"
     )
     data = load_dataset("openai/gsm8k", "main", split="train")
-    practice = data.select(range(200, 216))     # not the 200 dev questions
-    mistakes = collect_mistakes(practice, "")
-    print(len(mistakes), "mistakes found")
-    print(write_prompt(history, mistakes))
+    dev = data.select(range(200))
+    practice = data.select(range(200, 216))
+    prompt, score, history, seconds = harness_update("", 66.0, history, practice, dev)
+    print("Kept prompt:", repr(prompt), "| score:", score, "| seconds:", round(seconds))
