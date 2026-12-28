@@ -1,8 +1,18 @@
 from datasets import load_dataset
-from model import ask_many
 from evaluate import evaluate, get_number
 import time
+from model import model, ask_many
+from peft import LoraConfig, get_peft_model
 
+
+def add_lora():
+    config = LoraConfig(
+        r=8,
+        lora_alpha=16,
+        target_modules=["q_proj", "v_proj"],
+        task_type="CAUSAL_LM",
+    )
+    return get_peft_model(model, config)            # which model, and which settings?
 
 def collect_correct(questions, prompt=""):
     examples = []
@@ -20,8 +30,9 @@ def collect_correct(questions, prompt=""):
 
 
 if __name__ == "__main__":
-    data = load_dataset("openai/gsm8k", "main", split="train")
-    practice = data.select(range(200, 264))     # 64 questions, none from the dev set
-    examples = collect_correct(practice)
-    print(len(examples), "correct out of", len(practice))
-    print(examples[0])
+    question = ["Tom has 3 boxes with 4 apples each. He eats 2. How many are left?"]
+    before = ask_many(question)
+    lora_model = add_lora()
+    lora_model.print_trainable_parameters()
+    after = ask_many(question)
+    print("Same reply?", before == after)
