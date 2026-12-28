@@ -3,7 +3,8 @@ from datasets import load_dataset
 from model import ask_many
 from evaluate import evaluate, get_number
 import time 
-
+from dotenv import load_dotenv
+load_dotenv()          # reads the key from .env
 
 MODEL = "gemini-3.8-flash"
 client = genai.Client()       # finds GEMINI_API_KEY by itself
@@ -44,8 +45,7 @@ def harness_update(prompt, score, history, practice, dev):
         return prompt, score, history, time.time() - start
 
     new_score, test_seconds = evaluate(dev, prompt=new_prompt)
-    new_score, test_seconds = evaluate(dev, prompt=new_prompt)
-    history += f"\n{new_score:.1f}% in {test_seconds:.0f}s: {new_prompt}"
+    history += f"\n{new_score:.1f}% in {test_seconds:.0f}s: {new_prompt} "
     seconds = time.time() - start
 
     if new_score > score:                                # when do we KEEP the new prompt?
@@ -56,12 +56,10 @@ def harness_update(prompt, score, history, practice, dev):
 
 
 if __name__ == "__main__":
-    history = (
-        "66.0%: (no prompt)\n"
-        "60.0%: You are a helpful and precise assistant for solving math word problems.\n"
-        "46.0%: a long prompt with six instructions, including listing every number first\n"
-        "12.0%: Underline what the question asks before you start"
-    )
+    history = """66.0% in 165s: (no prompt)
+                60.0% in 141s: You are a helpful and precise assistant for solving math word problems.
+                60.5% in 119s: Solve the math problem step by step. Pay close attention to units, conversions, and totals. Keep your calculations brief and end with the final answer.
+                12.0% in 46s: Underline what the question asks before you start"""  
     data = load_dataset("openai/gsm8k", "main", split="train")
     dev = data.select(range(200))
     practice = data.select(range(200, 216))
